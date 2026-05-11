@@ -245,6 +245,47 @@
             display: none;
         }
 
+        /* Mobile Controls for Cinematic Mode */
+        #mobile-joystick {
+            position: absolute;
+            bottom: 40px;
+            left: 20px;
+            display: none;
+            grid-template-columns: 50px 50px 50px;
+            grid-template-rows: 50px 50px;
+            gap: 8px;
+            z-index: 1000;
+            user-select: none;
+        }
+        #mobile-altitude {
+            position: absolute;
+            bottom: 40px;
+            right: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 1000;
+            user-select: none;
+        }
+        .mob-btn {
+            background: rgba(40, 40, 40, 0.7);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+        }
+        .mob-btn:active {
+            background: rgba(80, 80, 80, 0.9);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+
         /* HUD Coordinates */
         #coord-hud {
             position: absolute; 
@@ -362,6 +403,7 @@
             "RenderPass": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/postprocessing/RenderPass.js",
             "BokehPass": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/postprocessing/BokehPass.js",
             "BufferGeometryUtils": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/utils/BufferGeometryUtils.js",
+            "Sky": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/objects/Sky.js",
             "three-csg": "https://esm.sh/three-csg-ts@3.1.11?external=three"
         }
     }
@@ -614,6 +656,18 @@
 
         <div class="panel-section">
             <h2>Environment</h2>
+            <div class="input-group" style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px;">
+                <input type="checkbox" id="grid-toggle" checked onchange="toggleGrid(this.checked)" style="width: auto;">
+                <label style="margin:0; font-size: 12px; cursor: pointer;" for="grid-toggle">Ground Grid</label>
+            </div>
+            <div class="input-group" style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px;">
+                <input type="checkbox" id="realistic-env-toggle" onchange="toggleRealisticEnv(this.checked)" style="width: auto;">
+                <label style="margin:0; font-size: 12px; cursor: pointer;" for="realistic-env-toggle">Sky & Grass Plane</label>
+            </div>
+            <div class="input-group" style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px;">
+                <input type="checkbox" id="clouds-toggle" onchange="toggleClouds(this.checked)" style="width: auto;">
+                <label style="margin:0; font-size: 12px; cursor: pointer;" for="clouds-toggle">Volumetric Clouds</label>
+            </div>
             <div class="input-group">
                 <label style="display:flex; justify-content:space-between;">Time of Day: <span id="time-val">12:00</span></label>
                 <input type="range" id="time-slider" min="0" max="24" step="0.1" value="12" oninput="syncTimeSliders(this.value)">
@@ -632,13 +686,12 @@
             <h2>System</h2>
             <button onclick="toggleOutliner()" style="background-color: #fd7e14; border-color: #e06c11; font-weight: bold; margin-bottom: 8px;">Scene Outliner</button>
             <button onclick="enterCinematicMode()" style="background-color: #e83e8c; border-color: #cb33a5; font-weight: bold; margin-bottom: 8px;">Cinematic Mode (Walk)</button>
-            <button onclick="saveScene()">Save Scene (.json)</button>
+            <button onclick="exportProject()" style="background-color: #28a745; border-color: #1e7e34;">Export Project (.png + .json)</button>
             <div class="input-group" style="margin-top: 6px;">
                 <label style="display: none;">Load Scene</label>
                 <button onclick="document.getElementById('scene-upload').click()">Load Scene</button>
                 <input type="file" id="scene-upload" accept=".json" style="display:none;" onchange="loadScene(event)">
             </div>
-            <button onclick="takeScreenshot()">Take Screenshot</button>
             <button onclick="clearScene()" style="margin-top: 15px; border-color:#888;">Clear All</button>
         </div>
 
@@ -700,6 +753,18 @@
             <input type="range" id="cine-blur" min="0" max="0.05" step="0.001" value="0.01" oninput="updateCinematic()">
         </div>
         <hr style="border-color: #444; margin: 10px 0;">
+        <div class="input-group" style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px;">
+            <input type="checkbox" id="cine-grid-toggle" checked onchange="toggleGrid(this.checked)" style="width: auto;">
+            <label style="margin:0; font-size: 12px; cursor: pointer;" for="cine-grid-toggle">Ground Grid</label>
+        </div>
+        <div class="input-group" style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px;">
+            <input type="checkbox" id="cine-realistic-env-toggle" onchange="toggleRealisticEnv(this.checked)" style="width: auto;">
+            <label style="margin:0; font-size: 12px; cursor: pointer;" for="cine-realistic-env-toggle">Sky & Grass Plane</label>
+        </div>
+        <div class="input-group" style="display: flex; align-items: center; gap: 5px; margin-bottom: 10px;">
+            <input type="checkbox" id="cine-clouds-toggle" onchange="toggleClouds(this.checked)" style="width: auto;">
+            <label style="margin:0; font-size: 12px; cursor: pointer;" for="cine-clouds-toggle">Volumetric Clouds</label>
+        </div>
         <div class="input-group">
             <label style="display:flex; justify-content:space-between;">Time of Day: <span id="cine-time-val">12:00</span></label>
             <input type="range" id="cine-time-slider" min="0" max="24" step="0.1" value="12" oninput="syncTimeSliders(this.value)">
@@ -713,8 +778,20 @@
             <label style="margin:0; font-size: 12px; cursor: pointer;" for="cine-lights-toggle">Artificial Lights</label>
         </div>
         
-        <button onclick="takeScreenshot()" style="background-color: #17a2b8; border-color: #117a8b; margin-top: 10px;">Take Rendered Screenshot</button>
+        <button onclick="exportProject()" style="background-color: #17a2b8; border-color: #117a8b; margin-top: 10px;">Export Render & Scene</button>
         <button onclick="exitCinematicMode()" style="background-color: #dc3545; border-color: #bd2130; margin-top: 5px;">Exit Cinematic Mode</button>
+    </div>
+
+    <!-- Mobile Controls for Cinematic Mode -->
+    <div id="mobile-joystick">
+        <div style="grid-column: 2; grid-row: 1;" class="mob-btn" id="mob-fwd">W</div>
+        <div style="grid-column: 1; grid-row: 2;" class="mob-btn" id="mob-left">A</div>
+        <div style="grid-column: 2; grid-row: 2;" class="mob-btn" id="mob-back">S</div>
+        <div style="grid-column: 3; grid-row: 2;" class="mob-btn" id="mob-right">D</div>
+    </div>
+    <div id="mobile-altitude">
+        <div style="width: 60px; height: 50px;" class="mob-btn" id="mob-up">E ▲</div>
+        <div style="width: 60px; height: 50px;" class="mob-btn" id="mob-down">Q ▼</div>
     </div>
 
     <div id="crosshair"></div>
@@ -768,6 +845,7 @@
         import { BokehPass } from 'BokehPass';
         import * as BufferGeometryUtils from 'BufferGeometryUtils';
         import { CSG } from 'three-csg';
+        import { Sky } from 'Sky';
 
         // --- Global Raycast Patch for Three.js (Prevents 'count' crashes) ---
         const origLineRaycast = THREE.Line.prototype.raycast;
@@ -816,6 +894,11 @@
         
         let selectionMode = 'object'; 
 
+        // Realistic Env state
+        let sky, grassPlane, isRealisticEnv = false;
+        let sunSphere = new THREE.Vector3();
+        let cloudInstancedMesh, isCloudsEnabled = false;
+
         // Cinematic State
         let isCinematicMode = false;
         let isCineDragging = false;
@@ -826,6 +909,8 @@
         let cinePrevTime = 0;
         let cineYaw = 0;
         let cinePitch = 0;
+        let cinePrevTouchX = 0;
+        let cinePrevTouchY = 0;
 
         // Layers state
         let layersList = [{id: 0, name: 'Default Layer', visible: true}];
@@ -930,9 +1015,166 @@
             });
         }
 
+        // --- Mobile HUD Controls ---
+        function setupMobileControls() {
+            const bindBtn = (id, flagName) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                
+                btn.addEventListener('pointerdown', (e) => {
+                    e.preventDefault(); 
+                    e.stopPropagation(); 
+                    if(flagName === 'fwd') moveForward = true;
+                    if(flagName === 'back') moveBackward = true;
+                    if(flagName === 'left') moveLeft = true;
+                    if(flagName === 'right') moveRight = true;
+                    if(flagName === 'up') moveUp = true;
+                    if(flagName === 'down') moveDown = true;
+                });
+                
+                const unbind = (e) => {
+                    e.preventDefault(); 
+                    e.stopPropagation();
+                    if(flagName === 'fwd') moveForward = false;
+                    if(flagName === 'back') moveBackward = false;
+                    if(flagName === 'left') moveLeft = false;
+                    if(flagName === 'right') moveRight = false;
+                    if(flagName === 'up') moveUp = false;
+                    if(flagName === 'down') moveDown = false;
+                };
+                
+                btn.addEventListener('pointerup', unbind);
+                btn.addEventListener('pointerleave', unbind);
+                btn.addEventListener('pointercancel', unbind);
+            };
+
+            bindBtn('mob-fwd', 'fwd');
+            bindBtn('mob-back', 'back');
+            bindBtn('mob-left', 'left');
+            bindBtn('mob-right', 'right');
+            bindBtn('mob-up', 'up');
+            bindBtn('mob-down', 'down');
+        }
+
+        // --- Procedural Volumetric Clouds ---
+        function generateVolumetricClouds() {
+            const numClouds = 100;
+            const spheresPerCloud = 12;
+            const totalSpheres = numClouds * spheresPerCloud;
+
+            const geo = new THREE.IcosahedronGeometry(1, 2); 
+            const mat = new THREE.MeshLambertMaterial({
+                color: 0xffffff,
+                emissive: 0x222222 
+            });
+
+            cloudInstancedMesh = new THREE.InstancedMesh(geo, mat, totalSpheres);
+            cloudInstancedMesh.castShadow = true;
+            cloudInstancedMesh.receiveShadow = true;
+            
+            const dummy = new THREE.Object3D();
+            let idx = 0;
+
+            for(let i=0; i<numClouds; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 150 + Math.random() * 400; 
+                const cx = Math.cos(angle) * dist;
+                const cy = 100 + Math.random() * 80; 
+                const cz = Math.sin(angle) * dist;
+
+                const cloudScale = 15 + Math.random() * 20;
+
+                for(let j=0; j<spheresPerCloud; j++) {
+                    const lx = (Math.random() - 0.5) * cloudScale * 1.8;
+                    const ly = (Math.random() - 0.5) * cloudScale * 0.4; 
+                    const lz = (Math.random() - 0.5) * cloudScale * 1.8;
+
+                    const distFromCenter = Math.sqrt(lx*lx + ly*ly + lz*lz) / cloudScale;
+                    const scale = cloudScale * Math.max(0.2, (1.0 - distFromCenter)) * (0.5 + Math.random() * 0.5);
+
+                    dummy.position.set(cx + lx, cy + ly, cz + lz);
+                    dummy.scale.set(scale, scale, scale);
+                    dummy.updateMatrix();
+                    cloudInstancedMesh.setMatrixAt(idx++, dummy.matrix);
+                }
+            }
+
+            cloudInstancedMesh.instanceMatrix.needsUpdate = true;
+            cloudInstancedMesh.frustumCulled = false; 
+            cloudInstancedMesh.visible = false;
+            cloudInstancedMesh.raycast = function() {}; 
+            scene.add(cloudInstancedMesh);
+        }
+
+        function toggleClouds(state) {
+            isCloudsEnabled = state;
+            const t1 = document.getElementById('clouds-toggle');
+            const t2 = document.getElementById('cine-clouds-toggle');
+            if(t1) t1.checked = state;
+            if(t2) t2.checked = state;
+
+            if (cloudInstancedMesh) {
+                cloudInstancedMesh.visible = state;
+            }
+        }
+
+        function toggleGrid(state) {
+            const t1 = document.getElementById('grid-toggle');
+            const t2 = document.getElementById('cine-grid-toggle');
+            if(t1) t1.checked = state;
+            if(t2) t2.checked = state;
+
+            if (gridHelper) {
+                gridHelper.visible = state;
+            }
+        }
+
+        // --- Procedural Grass Generator ---
+        function createProceduralGrass() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#3a7a3a';
+            ctx.fillRect(0, 0, 512, 512);
+            
+            for (let i = 0; i < 25000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? '#44aa44' : '#2e6b2e';
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const w = 1 + Math.random() * 2;
+                const h = 2 + Math.random() * 4;
+                ctx.fillRect(x, y, w, h);
+            }
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(200, 200); 
+            return texture;
+        }
+
+        function toggleRealisticEnv(state) {
+            isRealisticEnv = state;
+            const t1 = document.getElementById('realistic-env-toggle');
+            const t2 = document.getElementById('cine-realistic-env-toggle');
+            if(t1) t1.checked = state;
+            if(t2) t2.checked = state;
+
+            if (sky) sky.visible = state;
+            if (grassPlane) grassPlane.visible = state;
+            
+            if (state) {
+                scene.background = null; 
+            } else {
+                scene.background = new THREE.Color(0x222222);
+            }
+            updateTimeOfDay();
+        }
+
         // --- History System (Undo/Redo) ---
         function saveHistoryState() {
-            // Clone the group and remove overlays to avoid saving internal helpers
             const cloneGroup = objectsGroup.clone();
             cloneGroup.traverse(c => {
                 if (c.isMesh) {
@@ -982,7 +1224,6 @@
                 deselectObject();
                 clearMultiSelect();
                 
-                // Dispose and remove all current objects
                 for (let i = objectsGroup.children.length - 1; i >= 0; i--) {
                     const obj = objectsGroup.children[i];
                     disposeObject(obj);
@@ -1046,27 +1287,55 @@
             sunLight = new THREE.DirectionalLight(0xffffff, 0.8);
             sunLight.position.set(20, 40, 20);
             sunLight.castShadow = true;
-            sunLight.shadow.camera.top = 20;
-            sunLight.shadow.camera.bottom = -20;
-            sunLight.shadow.camera.left = -20;
-            sunLight.shadow.camera.right = 20;
-            sunLight.shadow.mapSize.width = 2048; 
-            sunLight.shadow.mapSize.height = 2048;
+            
+            sunLight.shadow.camera.top = 250;
+            sunLight.shadow.camera.bottom = -250;
+            sunLight.shadow.camera.left = -250;
+            sunLight.shadow.camera.right = 250;
+            sunLight.shadow.camera.near = 10;
+            sunLight.shadow.camera.far = 3000;
+            sunLight.shadow.bias = -0.0005; 
+            sunLight.shadow.mapSize.width = 4096; 
+            sunLight.shadow.mapSize.height = 4096;
             scene.add(sunLight);
 
             gridHelper = new THREE.GridHelper(50, 50, 0x555555, 0x444444);
             gridHelper.raycast = function() {}; 
             scene.add(gridHelper);
 
+            // --- Skybox & Environment Initialization ---
+            sky = new Sky();
+            sky.scale.setScalar(450000);
+            sky.visible = false;
+            scene.add(sky);
+
+            const grassTex = createProceduralGrass();
+            const grassGeo = new THREE.PlaneGeometry(2000, 2000);
+            const grassMat = new THREE.MeshStandardMaterial({
+                map: grassTex,
+                roughness: 1.0,
+                metalness: 0.0
+            });
+            grassPlane = new THREE.Mesh(grassGeo, grassMat);
+            grassPlane.rotation.x = -Math.PI / 2;
+            grassPlane.position.y = -0.05; 
+            grassPlane.receiveShadow = true;
+            grassPlane.visible = false;
+            grassPlane.raycast = function() {};
+            scene.add(grassPlane);
+
+            generateVolumetricClouds();
+
             orbitControls = new OrbitControls(camera, renderer.domElement);
             orbitControls.enableDamping = true;
             orbitControls.dampingFactor = 0.05;
+            orbitControls.maxPolarAngle = Math.PI / 2 + 0.1; 
 
             transformControls = new TransformControls(camera, renderer.domElement);
             transformControls.addEventListener('dragging-changed', function (event) {
                 if(!isDrawing && !isCalibrating && !interactiveExtrudeState && !isBuildingWall && !isCinematicMode) {
                     orbitControls.enabled = !event.value;
-                    if (!event.value) { // Finished dragging transformation
+                    if (!event.value) { 
                         saveHistoryState();
                     }
                 }
@@ -1133,6 +1402,7 @@
             window.addEventListener('keyup', onKeyUp, false);
 
             setupCollapsibleMenus();
+            setupMobileControls();
 
             addPrimitive('box');
             loadCSGLibrary();
@@ -1140,7 +1410,6 @@
             
             setTimeout(updateTimeOfDay, 100); 
             
-            // Save initial state to history stack
             setTimeout(saveHistoryState, 500); 
         }
 
@@ -1416,6 +1685,8 @@
             document.getElementById('toolbar').style.display = 'none';
             document.getElementById('outliner-modal').style.display = 'none';
             document.getElementById('cinematic-hud').style.display = 'block';
+            document.getElementById('mobile-joystick').style.display = 'grid';
+            document.getElementById('mobile-altitude').style.display = 'flex';
             document.getElementById('crosshair').style.display = 'block';
             
             orbitControls.enabled = false;
@@ -1441,6 +1712,8 @@
             isCineDragging = false;
             document.getElementById('toolbar').style.display = 'block';
             document.getElementById('cinematic-hud').style.display = 'none';
+            document.getElementById('mobile-joystick').style.display = 'none';
+            document.getElementById('mobile-altitude').style.display = 'none';
             document.getElementById('crosshair').style.display = 'none';
             
             orbitControls.enabled = true;
@@ -1449,6 +1722,8 @@
             perspCamera.fov = 60;
             perspCamera.updateProjectionMatrix();
             updateTimeOfDay(); 
+            
+            moveForward = moveBackward = moveLeft = moveRight = moveUp = moveDown = false;
         }
 
         function updateCinematic() {
@@ -1505,7 +1780,13 @@
             camera = perspCamera;
             orbitControls.object = camera;
             transformControls.camera = camera;
-            scene.background = new THREE.Color(0x222222); 
+            
+            if (isRealisticEnv) {
+                scene.background = null;
+            } else {
+                scene.background = new THREE.Color(0x222222); 
+            }
+            
             document.getElementById('coord-hud').style.display = 'none';
             orbitControls.enableRotate = true; 
             orbitControls.update();
@@ -1721,6 +2002,8 @@
                 perspCamera.position.add(right.multiplyScalar(-cineVelocity.x * delta));
                 perspCamera.position.add(forward.multiplyScalar(-cineVelocity.z * delta));
                 perspCamera.position.y += (-cineVelocity.y * delta);
+                
+                if (perspCamera.position.y < 0.5) perspCamera.position.y = 0.5; // ground collision
 
                 cinePrevTime = time;
 
@@ -1802,10 +2085,17 @@
             if (sunAngleVal) sunAngleVal.innerText = angleDeg + '°';
             if (cineSunVal) cineSunVal.innerText = angleDeg + '°';
 
+            // Tie cloud rotation to time of day (1 full rotation over 24 hours)
+            if (cloudInstancedMesh) {
+                cloudInstancedMesh.rotation.y = (time / 24) * Math.PI * 2;
+            }
+
             // 6 = 0 radians (East), 12 = PI/2 radians (Zenith), 18 = PI radians (West)
             const elevation = ((time - 6) / 12) * Math.PI; 
             const azimuth = angleDeg * (Math.PI / 180);
-            const radius = 50;
+            
+            // Vastly increase sun radius to sit outside the cloud layer so shadows cast properly
+            const radius = 1000;
             
             const sunX = Math.cos(elevation) * radius * Math.cos(azimuth);
             const sunY = Math.sin(elevation) * radius;
@@ -1824,7 +2114,8 @@
                 ambientLight.color.lerpColors(new THREE.Color(0x333344), new THREE.Color(0xffffff), heightFactor);
                 ambientLight.intensity = 0.2 + heightFactor * 0.4;
 
-                if (camera === perspCamera) {
+                if (!isRealisticEnv && camera === perspCamera) {
+                    if (!scene.background || !scene.background.isColor) scene.background = new THREE.Color();
                     scene.background.lerpColors(new THREE.Color(0x1a1a24), new THREE.Color(0x222222), heightFactor);
                 }
             } else {
@@ -1833,9 +2124,23 @@
                 ambientLight.color.setHex(0x222233);
                 ambientLight.intensity = 0.2;
                 
-                if (camera === perspCamera) {
+                if (!isRealisticEnv && camera === perspCamera) {
+                    if (!scene.background || !scene.background.isColor) scene.background = new THREE.Color();
                     scene.background.setHex(0x111118);
                 }
+            }
+
+            if (isRealisticEnv && sky) {
+                const uniforms = sky.material.uniforms;
+                uniforms['turbidity'].value = 10;
+                uniforms['rayleigh'].value = 2;
+                uniforms['mieCoefficient'].value = 0.005;
+                uniforms['mieDirectionalG'].value = 0.8;
+
+                const phi = Math.PI / 2 - elevation; // 0 is overhead, PI/2 is horizon
+                const theta = Math.PI - azimuth; 
+                sunSphere.setFromSphericalCoords(1, phi, theta);
+                uniforms['sunPosition'].value.copy(sunSphere);
             }
         }
         
@@ -2292,6 +2597,8 @@
         function onPointerDown(event) {
             if (isCinematicMode) {
                 isCineDragging = true;
+                cinePrevTouchX = event.clientX;
+                cinePrevTouchY = event.clientY;
                 return;
             }
 
@@ -3771,10 +4078,22 @@
         function onPointerMove(event) {
             if (isCinematicMode) {
                 if (isCineDragging) {
-                    cineYaw -= event.movementX * 0.002;
-                    cinePitch -= event.movementY * 0.002;
+                    // Modern browsers give event.movementX, touch devices might not
+                    let moveX = event.movementX !== undefined ? event.movementX : 0;
+                    let moveY = event.movementY !== undefined ? event.movementY : 0;
+                    
+                    if ((moveX === 0 && moveY === 0) || event.pointerType === 'touch') {
+                        moveX = event.clientX - cinePrevTouchX;
+                        moveY = event.clientY - cinePrevTouchY;
+                    }
+
+                    cineYaw -= moveX * 0.002;
+                    cinePitch -= moveY * 0.002;
                     cinePitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, cinePitch));
                     perspCamera.rotation.set(cinePitch, cineYaw, 0, 'YXZ');
+
+                    cinePrevTouchX = event.clientX;
+                    cinePrevTouchY = event.clientY;
                 }
                 return;
             }
@@ -4288,7 +4607,7 @@
 
             blueprintMesh = new THREE.Mesh(geometry, material);
             
-            const pMode = document.getElementById('bp-plane').value;
+            const pMode = document.getElementById('bp-plane') ? document.getElementById('bp-plane').value : 'top';
             const def = planeDefs[pMode];
             const rNormal = new THREE.Vector3(...def.n);
             blueprintMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), rNormal);
@@ -4350,7 +4669,7 @@
 
         function handleCalibrationClick() {
             raycaster.setFromCamera(mouse, camera);
-            const pMode = document.getElementById('bp-plane').value;
+            const pMode = document.getElementById('bp-plane') ? document.getElementById('bp-plane').value : 'top';
             const def = planeDefs[pMode];
             const bpPlane = new THREE.Plane(new THREE.Vector3(...def.n), 0);
             
@@ -4410,7 +4729,20 @@
         }
 
         // --- System Functions ---
-        function saveScene() {
+        function exportProject() {
+            // 1. Take Screenshot (.png)
+            if (isCinematicMode && cinematicComposer) {
+                cinematicComposer.render();
+            } else {
+                renderer.render(scene, camera);
+            }
+            const dataUrl = renderer.domElement.toDataURL("image/png");
+            const aPng = document.createElement('a');
+            aPng.href = dataUrl;
+            aPng.download = "WebCAD_Screenshot.png";
+            aPng.click();
+
+            // 2. Save Scene Data (.json)
             objectsGroup.traverse(c => {
                 if (c.isMesh) {
                     const toRemove = [];
@@ -4425,14 +4757,15 @@
             const blob = new Blob([jsonString], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = "WebCAD_Scene.json";
-            a.click();
+            const aJson = document.createElement('a');
+            aJson.href = url;
+            aJson.download = "WebCAD_Scene.json";
+            aJson.click();
             
             URL.revokeObjectURL(url);
-            showToast("Scene exported to JSON");
+            
             updateDisplayModes();
+            showToast("Project Exported (.json + .png)");
         }
 
         function loadScene(event) {
@@ -4540,7 +4873,7 @@
         window.startCalibration = startCalibration;
         window.cancelCalibration = cancelCalibration;
         window.applyCalibration = applyCalibration;
-        window.saveScene = saveScene;
+        window.exportProject = exportProject;
         window.loadScene = loadScene;
         window.takeScreenshot = takeScreenshot;
         window.clearScene = clearScene;
@@ -4586,6 +4919,9 @@
         window.setOutlinerSelection = setOutlinerSelection;
         window.undo = undo;
         window.redo = redo;
+        window.toggleRealisticEnv = toggleRealisticEnv;
+        window.toggleClouds = toggleClouds;
+        window.toggleGrid = toggleGrid;
 
         init();
         animate();
