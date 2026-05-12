@@ -686,12 +686,13 @@
             <h2>System</h2>
             <button onclick="toggleOutliner()" style="background-color: #fd7e14; border-color: #e06c11; font-weight: bold; margin-bottom: 8px;">Scene Outliner</button>
             <button onclick="enterCinematicMode()" style="background-color: #e83e8c; border-color: #cb33a5; font-weight: bold; margin-bottom: 8px;">Cinematic Mode (Walk)</button>
-            <button onclick="exportProject()" style="background-color: #28a745; border-color: #1e7e34;">Export Project (.png + .json)</button>
+            <button onclick="saveScene()">Save Scene (.json)</button>
             <div class="input-group" style="margin-top: 6px;">
                 <label style="display: none;">Load Scene</label>
                 <button onclick="document.getElementById('scene-upload').click()">Load Scene</button>
                 <input type="file" id="scene-upload" accept=".json" style="display:none;" onchange="loadScene(event)">
             </div>
+            <button onclick="takeScreenshot()">Take Screenshot</button>
             <button onclick="clearScene()" style="margin-top: 15px; border-color:#888;">Clear All</button>
         </div>
 
@@ -778,7 +779,7 @@
             <label style="margin:0; font-size: 12px; cursor: pointer;" for="cine-lights-toggle">Artificial Lights</label>
         </div>
         
-        <button onclick="exportProject()" style="background-color: #17a2b8; border-color: #117a8b; margin-top: 10px;">Export Render & Scene</button>
+        <button onclick="takeScreenshot()" style="background-color: #17a2b8; border-color: #117a8b; margin-top: 10px;">Take Rendered Screenshot</button>
         <button onclick="exitCinematicMode()" style="background-color: #dc3545; border-color: #bd2130; margin-top: 5px;">Exit Cinematic Mode</button>
     </div>
 
@@ -4729,20 +4730,10 @@
         }
 
         // --- System Functions ---
-        function exportProject() {
-            // 1. Take Screenshot (.png)
-            if (isCinematicMode && cinematicComposer) {
-                cinematicComposer.render();
-            } else {
-                renderer.render(scene, camera);
-            }
-            const dataUrl = renderer.domElement.toDataURL("image/png");
-            const aPng = document.createElement('a');
-            aPng.href = dataUrl;
-            aPng.download = "WebCAD_Screenshot.png";
-            aPng.click();
+        function saveScene() {
+            objectsGroup.userData.envTimeOfDay = document.getElementById('time-slider').value;
+            objectsGroup.userData.envSunAngle = document.getElementById('sun-angle-slider').value;
 
-            // 2. Save Scene Data (.json)
             objectsGroup.traverse(c => {
                 if (c.isMesh) {
                     const toRemove = [];
@@ -4765,7 +4756,7 @@
             URL.revokeObjectURL(url);
             
             updateDisplayModes();
-            showToast("Project Exported (.json + .png)");
+            showToast("Scene exported to JSON");
         }
 
         function loadScene(event) {
@@ -4783,11 +4774,19 @@
                     clearScene();
                     
                     if (loadedGroup.type === "Group") {
+                        Object.assign(objectsGroup.userData, loadedGroup.userData);
                         while(loadedGroup.children.length > 0) {
                             objectsGroup.add(loadedGroup.children[0]);
                         }
                     } else {
                         objectsGroup.add(loadedGroup);
+                    }
+                    
+                    if (objectsGroup.userData.envTimeOfDay !== undefined) {
+                        syncTimeSliders(objectsGroup.userData.envTimeOfDay);
+                    }
+                    if (objectsGroup.userData.envSunAngle !== undefined) {
+                        syncAngleSliders(objectsGroup.userData.envSunAngle);
                     }
                     
                     showToast("Scene loaded successfully");
@@ -4809,12 +4808,53 @@
             } else {
                 renderer.render(scene, camera);
             }
+            
+            // 1. Download PNG Screenshot
             const dataUrl = renderer.domElement.toDataURL("image/png");
-            const a = document.createElement('a');
-            a.href = dataUrl;
-            a.download = "WebCAD_Screenshot.png";
-            a.click();
-            showToast("Screenshot saved");
+            const aPng = document.createElement('a');
+            aPng.href = dataUrl;
+            aPng.download = "WebCAD_Screenshot.png";
+            aPng.click();
+            
+            // 2. Download Metadata JSON (Visible objects & distance to camera)
+            const metadata = {
+                cameraPosition: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+                timestamp: new Date().toISOString(),
+                visibleObjects: []
+            };
+
+            objectsGroup.traverse(child => {
+                // Only include actual visible meshes, ignore internal helpers/overlays
+                if (child.isMesh && !child.userData.isOverlay && child.visible && child !== wallPreviewMesh) {
+                    const worldPos = new THREE.Vector3();
+                    child.getWorldPosition(worldPos);
+                    const distance = worldPos.distanceTo(camera.position);
+
+                    metadata.visibleObjects.push({
+                        name: child.name || 'Unnamed Mesh',
+                        uuid: child.uuid,
+                        layerId: child.userData.layerId,
+                        worldPosition: { x: worldPos.x, y: worldPos.y, z: worldPos.z },
+                        distanceToCamera: parseFloat(distance.toFixed(4))
+                    });
+                }
+            });
+
+            // Sort objects by distance to camera (closest first)
+            metadata.visibleObjects.sort((a, b) => a.distanceToCamera - b.distanceToCamera);
+
+            const jsonString = JSON.stringify(metadata, null, 2);
+            const blob = new Blob([jsonString], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            const aJson = document.createElement('a');
+            aJson.href = url;
+            aJson.download = "WebCAD_Screenshot_Metadata.json";
+            aJson.click();
+            
+            URL.revokeObjectURL(url);
+
+            showToast("Screenshot & Metadata saved");
         }
 
         function clearScene() {
@@ -4873,7 +4913,7 @@
         window.startCalibration = startCalibration;
         window.cancelCalibration = cancelCalibration;
         window.applyCalibration = applyCalibration;
-        window.exportProject = exportProject;
+        window.saveScene = saveScene;
         window.loadScene = loadScene;
         window.takeScreenshot = takeScreenshot;
         window.clearScene = clearScene;
