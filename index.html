@@ -624,6 +624,10 @@
                 <label>Apply Texture (PNG/JPG/GIF)</label>
                 <input type="file" id="texture-upload" accept="image/png, image/jpeg, image/gif" onchange="applyTexture(event)">
             </div>
+            <div class="input-group">
+                <label style="display:flex; justify-content:space-between;">Texture Scale: <span id="tex-scale-val">1.0</span></label>
+                <input type="range" id="tex-scale-slider" min="0.1" max="10" step="0.1" value="1" oninput="changeTextureScale(this.value)">
+            </div>
         </div>
 
         <div class="panel-section" id="light-settings-panel" style="display: none; background: rgba(255, 193, 7, 0.1); padding: 10px; border-radius: 6px; border: 1px solid #d39e00;">
@@ -2812,6 +2816,18 @@
                     const mValLabel = document.getElementById('metalness-val');
                     if (mValLabel) mValLabel.innerText = Math.round(mtl * 100) + '%';
                 }
+                if (matTarget.material.map) {
+                    const texScale = matTarget.material.map.repeat.x;
+                    const tsSlider = document.getElementById('tex-scale-slider');
+                    if (tsSlider) tsSlider.value = texScale;
+                    const tsValLabel = document.getElementById('tex-scale-val');
+                    if (tsValLabel) tsValLabel.innerText = texScale.toFixed(1);
+                } else {
+                    const tsSlider = document.getElementById('tex-scale-slider');
+                    if (tsSlider) tsSlider.value = 1.0;
+                    const tsValLabel = document.getElementById('tex-scale-val');
+                    if (tsValLabel) tsValLabel.innerText = '1.0';
+                }
             }
 
             const lightPanel = document.getElementById('light-settings-panel');
@@ -3566,6 +3582,26 @@
                 if (child.isMesh && child.material && !child.userData.isOverlay && !child.userData.is2DShape && child !== wallPreviewMesh) {
                     child.material.metalness = numVal;
                     child.material.needsUpdate = true;
+                }
+            });
+        }
+
+        function changeTextureScale(value) {
+            const numVal = parseFloat(value);
+            const valLabel = document.getElementById('tex-scale-val');
+            if (valLabel) valLabel.innerText = numVal.toFixed(1);
+            
+            if (!selectedObject || selectedObject.userData.isLocked) {
+                if (selectedObject) showToast("Object is locked.");
+                return;
+            }
+
+            selectedObject.traverse((child) => {
+                if (child.isMesh && child.material && !child.userData.isOverlay && !child.userData.is2DShape && child !== wallPreviewMesh) {
+                    if (child.material.map) {
+                        child.material.map.repeat.set(numVal, numVal);
+                        child.material.map.needsUpdate = true;
+                    }
                 }
             });
         }
@@ -4479,6 +4515,12 @@
                                 texture.wrapS = THREE.RepeatWrapping;
                                 texture.wrapT = THREE.RepeatWrapping;
                                 
+                                const tsSlider = document.getElementById('tex-scale-slider');
+                                if (tsSlider) {
+                                    const scale = parseFloat(tsSlider.value);
+                                    texture.repeat.set(scale, scale);
+                                }
+                                
                                 selectedObject.traverse((child) => {
                                     if (child.isMesh && child.material && !child.userData.isOverlay && !child.userData.is2DShape && child !== wallPreviewMesh) {
                                         child.material.map = texture;
@@ -4512,6 +4554,12 @@
             textureLoader.load(dataUrl, function(texture) {
                 texture.wrapS = THREE.RepeatWrapping;
                 texture.wrapT = THREE.RepeatWrapping;
+                
+                const tsSlider = document.getElementById('tex-scale-slider');
+                if (tsSlider) {
+                    const scale = parseFloat(tsSlider.value);
+                    texture.repeat.set(scale, scale);
+                }
                 
                 selectedObject.traverse((child) => {
                     if (child.isMesh && child.material && !child.userData.isOverlay && !child.userData.is2DShape && child !== wallPreviewMesh) {
@@ -4903,6 +4951,7 @@
         window.changeTransmission = changeTransmission;
         window.changeRoughness = changeRoughness;
         window.changeMetalness = changeMetalness;
+        window.changeTextureScale = changeTextureScale;
         window.changeLightShape = changeLightShape;
         window.applyTexture = applyTexture;
         window.changeBlueprintPlane = changeBlueprintPlane;
